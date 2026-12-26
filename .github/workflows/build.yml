@@ -1,0 +1,27 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: |
+          for z in *.zip; do if [ -f "$z" ]; then unzip -n -q "$z"; fi; done
+          for f in settings.gradle build.gradle dgvoice.p12 AndroidManifest.xml MainActivity.java ShakeService.java index.html app-extra.js icon-192.png icon-512.png img-01.jpg; do
+            if [ ! -f "$f" ]; then echo "::error::Fichier manquant : $f"; exit 1; fi
+          done
+          M=app/src/main
+          mkdir -p $M/java/app/dgvoice $M/assets $M/res/drawable
+          cp *.java $M/java/app/dgvoice/
+          cp AndroidManifest.xml $M/
+          cp build.gradle dgvoice.p12 app/
+          rm build.gradle
+          cp index.html app-extra.js icon-192.png *.jpg $M/assets/
+          cp icon-512.png $M/res/drawable/icon.png
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: DG-VOICE, path: app/build/outputs/apk/debug/app-debug.apk }
